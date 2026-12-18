@@ -1,0 +1,20 @@
+name: SkyLands
+version: 1.0.0-1.12.2
+main: com.minecraftwork.skylands.SkyLandsPlugin
+author: MinecraftWork
+description: Sleep has a chance to send you to one of several dream worlds (Beta skylands / Alpha / InfDev / Alpha winter / nether); death or falling there returns you to the overworld.
+softdepend: [173generator]
+
+commands:
+  skylands:
+    description: Dream world management command
+    usage: /skylands <status|on|off|chance|warp|leave|reload>
+    aliases: [sky, tianyu]
+
+permissions:
+  skylands.use:
+    description: Allows being sent to a dream world when sleeping
+    default: true
+  skylands.admin:
+    description: Dream world management (toggle / chance / warp others / reload)
+    default: op

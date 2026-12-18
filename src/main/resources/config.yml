@@ -1,0 +1,112 @@
+# ============================================================
+#  SkyLands --- 睡觉有概率把你送进某个"梦境世界" (1.12.2)
+#
+#  地形由 173generator(DreamGenerator 的 1.12.2 版)生成,本插件只负责:
+#    - 睡觉按概率把人送进去(一次判定,命中后在下面几个世界里等概率随机)
+#    - 死在里面 / 掉出虚空 时送回主世界
+#
+#  需要的插件:173generator(DreamGenerator-1.12.2.jar 的插件名)
+# ============================================================
+
+enabled: true
+
+# 睡醒被送走的概率(0 ~ 100,支持小数)。
+# 注意这是"被送走"的总概率,不是每个世界各判一次。
+chance: 15
+
+# 禁用刷怪(对所有梦境世界生效)
+disable-mob-spawning: true
+
+sleep:
+  # 只有在主世界睡觉才算数
+  require-overworld: true
+  # 已经在梦境世界里的不重复送
+  skip-if-in-dream: true
+
+# ------------------------------------------------------------
+#  梦境世界列表
+#  key = 世界名(除了 generator 之外还会在服务端根目录建同名文件夹)
+#  generator-id 交给 173generator:
+#    sb173        = Beta 1.7.3 天域(浮空岛)
+#    b173         = Beta 1.7.3 主世界
+#    alpha        = Alpha 1.2.3_02 主世界(地形和 b173 是同一套代码,日志里会写明)
+#    alpha_winter = Alpha 1.1.x 的"雪世界"(地形同 b173,群系强制雪原/雪林、雪层铺满)
+#    infdev       = InfDev 20100227 主世界(高度图地形,海洋偏多,有砖块金字塔,没有基岩)
+#    hell/nether = Alpha 1.2.3_02 下界(两个 id 归一;environment: NETHER 时也会自动用它)
+#
+#  environment(可选,默认 NORMAL):
+#    NORMAL = 主世界     NETHER = 下界
+#    THE_END 不支持:173generator 没有末地生成器,该世界会被跳过
+#
+#  注意:只要世界的 environment 是 NETHER,173generator 就会用 Alpha 1.2.3_02 的
+#  下界生成器(bukkit.yml 里的 generator-id 此时会被环境覆盖),和 1.20.1 版行为一致。
+# ------------------------------------------------------------
+worlds:
+  skylands:
+    generator-id: sb173
+    # 出生平台高度,0 = 自动找原点最高方块
+    spawn-y: 0
+    # 自动探测到虚空时,用这个高度铺平台
+    fallback-y: 100
+    # 出生平台半径(方块),0 = 不铺
+    spawn-platform-radius: 3
+    # 地形只到 0..127,所以虚空线是 0;玩家掉到 y<0 就送回主世界
+    void-y: 0
+
+  # Alpha 1.2.3_02 主世界。严格按它自己的 replaceBlocksForBiome:
+  # 砂砾噪声的 X/Z 是交叉的((var2*16), 109.0134, (var1*16)),和 Beta 相反。
+  # 所以它和 beta 的地形起伏完全相同,但砂砾斑块沿对角线镜像。
+  alpha:
+    generator-id: alpha
+    spawn-y: 0
+    fallback-y: 100
+    spawn-platform-radius: 3
+    void-y: 0
+
+  # Beta 1.7.3 主世界。砂砾噪声不交叉,表层也按 Beta 的写法。
+  beta:
+    generator-id: b173
+    spawn-y: 0
+    fallback-y: 100
+    spawn-platform-radius: 3
+    void-y: 0
+
+  infdev:
+    generator-id: infdev
+    # 0 = 自动取出生点最高方块,InfDev 地形起伏大,别写死高度
+    spawn-y: 0
+    fallback-y: 100
+    spawn-platform-radius: 3
+    void-y: 0
+
+  # Alpha 1.1.x 的"雪世界"。地形和 alpha 完全一样,但群系强制成雪原/雪林、
+  # 雪层铺满,视觉上对应当年那个满地是雪的 bug。
+  winter:
+    generator-id: alpha_winter
+    spawn-y: 0
+    fallback-y: 100
+    spawn-platform-radius: 3
+    void-y: 0
+    # 冬天模式(对应 Alpha 1.0.4 level.dat 里那一个 SnowCovered 标志)。
+    # 生成器已经保证群系是雪原/雪林、雪层铺满、海平面 y=63 整层是冰;这个开关再补两件事:
+    #   1) 常驻降雨 —— 群系是冷的,落下来是雪。原版"持续降雪"是客户端渲染器直接画的,
+    #      服务端只能用常驻 storm 逼近,并且每秒把天气按回去(/weather clear 无效)。
+    #   2) 每秒按 Alpha 1.0.4 World.tick 的规则随机挑列:方块光 < 10 且顶上是空气时,
+    #      下方是水就把水面冻成冰,下方是实心方块就补一层雪(火把附近不会冻)。
+    winter-mode: true
+
+  # 下界维度。
+  # 这是真正的 Alpha 1.2.3_02 下界 —— 和 1.20.1 版完全一致:
+  # 128 格高的巨洞、底部岩浆、y≈60..65 那条带里夹着灵魂沙和砂砾、
+  # 顶上垂着荧光石簇、地面有岩浆瀑布和火。没有下界要塞、没有下界砖。
+  # 173generator 看到 environment: NETHER 就会自动改用下界生成器,
+  # 所以 generator-id 写 b173 即可(写 hell / nether 也归一到同一个生成器)。
+  # 启用时注意:spawn-y: 0 会用 64(下界顶上封着基岩天花板,自动探测会拿到天花板),
+  # 出生平台用 NETHERRACK,并在上方掏空 3 格。
+  alphanether:
+    generator-id: b173
+    environment: NETHER
+    spawn-y: 0
+    fallback-y: 100
+    spawn-platform-radius: 3
+    void-y: 0
